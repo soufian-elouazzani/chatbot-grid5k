@@ -1,23 +1,34 @@
 # grid5k-ollama-webui
 
-A chatbot on Grid'5000.
+Chatbot déployé sur Grid'5000.
 
-Open WebUI is the page and the API. Ollama is the program that runs the model, on a machine with a GPU. The machines are described in a file, built into an image, and installed with Kadeploy. From this laptop, the page is opened through an SSH tunnel.
+Open WebUI est la page de chat et le fournisseur d'API. Ollama exécute le modèle sur une machine avec GPU. Les machines sont décrites dans un fichier, construites en image, puis installées avec Kadeploy. Depuis une machine locale, la page est ouverte par un tunnel SSH.
 
-Docker is only a way to look at the mechanics. It is not the deployment.
+Docker sert uniquement à observer les mécaniques. Ce n'est pas le mode de déploiement.
 
-## Step 1 — two roles in a Python file
+## Étape 1 — deux rôles en local
 
-Two small programs show the shape:
+Deux programmes illustrent la forme du système, sans modèle et sans Nix :
 
-- `chat` is the only door. It listens on `127.0.0.1:8080`.
-- `inference` is the future Ollama. It listens on `127.0.0.1:11434`.
-- The browser talks to `chat`. `chat` talks to `inference`. `inference` answers with a fixed sentence.
+- `chat` est la seule porte. Il écoute sur `127.0.0.1:8080`.
+- `inference` représente le futur Ollama. Il écoute sur `127.0.0.1:11434`.
+- Le navigateur parle à `chat`. `chat` interroge `inference`. `inference` renvoie une phrase fixe.
 
 ```bash
 python3 local/two_roles.py
 ```
 
-Then open http://127.0.0.1:8080 and send a sentence. The terminal prints each hop.
+Ouvrir http://127.0.0.1:8080 et envoyer une phrase. Le terminal affiche chaque étape. Arrêt avec Ctrl+C.
 
-Stop it with Ctrl+C.
+## Étape 2 — un programme via Nix
+
+Nix est l'outil qui construit le système à partir d'un fichier. Cette étape vérifie seulement qu'un programme peut être obtenu depuis Nixpkgs, sans `apt`.
+
+```bash
+nix --version
+nix run nixpkgs#hello
+```
+
+La seconde commande affiche `Hello, world`.
+
+Prochaine étape : décrire les deux rôles dans un fichier Nix, toujours en local.
