@@ -1,0 +1,6 @@
+# Course PDFs. They stay on local.
+cours/
+
+# Nix build products, once we start using Nix.
+result
+result-*
