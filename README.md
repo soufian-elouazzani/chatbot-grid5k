@@ -6,7 +6,7 @@ Open WebUI is the page and the API. Ollama is the program that runs the model, o
 
 Docker is only a way to look at the mechanics. It is not the deployment.
 
-## Step 1 — two roles on this laptop
+## Step 1 — two roles in a Python file
 
 Two small programs show the shape:
 
