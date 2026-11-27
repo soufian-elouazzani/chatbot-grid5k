@@ -8,7 +8,7 @@ Docker is only a way to look at the mechanics. It is not the deployment.
 
 ## Step 1 — two roles on this laptop
 
-No image yet, and no model yet. Two small programs show the shape:
+Two small programs show the shape:
 
 - `chat` is the only door. It listens on `127.0.0.1:8080`.
 - `inference` is the future Ollama. It listens on `127.0.0.1:11434`.
@@ -21,5 +21,3 @@ python3 local/two_roles.py
 Then open http://127.0.0.1:8080 and send a sentence. The terminal prints each hop.
 
 Stop it with Ctrl+C.
-
-Next step: describe these same two roles in a Nix file, still on this laptop.
