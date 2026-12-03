@@ -20,6 +20,8 @@ Docker sert uniquement à observer les mécaniques. Ce n'est pas le mode de dép
 ## Points de vigilance réseau
 - **Passage de `127.0.0.1` à plusieurs machines :** `127.0.0.1` limite l'écoute au loopback local ; dès que les rôles sont séparés ou traversent un tunnel SSH / frontal Grid'5000, il faut vérifier les adresses d'écoute, la communication entre `chat` et `inference` et la fermeture/limitation des ports non nécessaires.
 
+- **Redirection de port vers une VM locale :** Comme `chat` écoute sur `127.0.0.1:8080` dans la VM alors que la redirection QEMU arrive sur l'interface réseau de la VM (`10.0.2.15`), un relais `socat` en IPv4 (`TCP4-LISTEN:8080,bind=10.0.2.15`) avec `RestartSec = 1` permet d'exposer le service sans modifier `two_roles.py` et d'éviter un démarrage trop précoce avant le DHCP.
+
 ## Étape 1 — deux rôles en local
 
 Deux programmes illustrent la forme du système, sans modèle et sans Nix :
@@ -45,4 +47,7 @@ nix run nixpkgs#hello
 
 La seconde commande affiche `Hello, world`.
 
-Prochaine étape : décrire les deux rôles dans un fichier Nix, toujours en local.
+### Avancées réalisées en local (composition et VM QEMU)
+- **Première composition (`local/roles.nix`) :** définition explicite des rôles `chat` (`127.0.0.1:8080`) et `inference` (`127.0.0.1:11434`) et lancement de `two_roles.py` via `pkgs.python3`.
+- **VM locale (`local/vm.nix`) :** construction d'une VM NixOS QEMU avec `autologin` `root`, redirection du port `8080` et service `systemd` `two-roles`.
+- **Validation du flux :** après ajustement de `chat-proxy` (`socat` IPv4 sur `10.0.2.15:8080` vers `127.0.0.1:8080` avec `RestartSec = 1`), l'interface est accessible sur `http://127.0.0.1:8080/` et les échanges (`chat browser said`, `chat asking inference`, `inference received`) sont bien visibles via `journalctl -u two-roles -f`.
