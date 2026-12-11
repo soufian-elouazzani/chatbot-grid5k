@@ -47,12 +47,13 @@ nix run nixpkgs#hello
 
 La seconde commande affiche `Hello, world`.
 
+<<<<<<< HEAD
 ### Avancées réalisées en local (composition et VM QEMU)
 - **Première composition (`local/roles.nix`) :** définition explicite des rôles `chat` (`127.0.0.1:8080`) et `inference` (`127.0.0.1:11434`) et lancement de `two_roles.py` via `pkgs.python3`.
 - **VM locale (`local/vm.nix`) :** construction d'une VM NixOS QEMU avec `autologin` `root`, redirection du port `8080` et service `systemd` `two-roles`.
 - **Validation du flux :** après ajustement de `chat-proxy` (`socat` IPv4 sur `10.0.2.15:8080` vers `127.0.0.1:8080` avec `RestartSec = 1`), l'interface est accessible sur `http://127.0.0.1:8080/` et les échanges (`chat browser said`, `chat asking inference`, `inference received`) sont bien visibles via `journalctl -u two-roles -f`.
 
-## Étape 4 — Ollama dans la VM locale
+## Étape 3 — Ollama dans la VM locale
 
 Dans `local/vm.nix`, le rôle `inference` est le service Ollama, en CPU. Le modèle `qwen2.5:0.5b` est téléchargé au premier démarrage et reste hors de l'image Nix. `chat` est toujours la page : avec `OLLAMA=1`, elle appelle `http://127.0.0.1:11434/api/generate`. Sans cette variable, `local/two_roles.py` garde la phrase fixe de l'étape 1.
 
@@ -62,6 +63,17 @@ nix build -f local/vm.nix
 ```
 
 Ouvrir http://127.0.0.1:8080. La première réponse attend la fin du téléchargement du modèle.
+
+Prochaine étape : décrire les deux rôles dans un fichier Nix, toujours en local.
+
+## Étape 4 — Choix du modèle LLM 
+
+Avant d'intégrer Ollama et Open WebUI, nous avons comparé trois modèles candidats (`llama3.2:3b`, `qwen3:8b`, `gemma3:12b`) sur un nœud GPU AMD MI210 de Grid'5000 (`larochette-6` à Luxembourg) avec stockage des poids hors image (`OLLAMA_MODELS=/tmp/ollama-models`).
+
+- **Modèle principal retenu :** `qwen3:8b` (`5,2 Go`, `126,19 tokens/s`, `100% GPU`) pour son compromis entre qualité de réponse et temps de chargement.
+- **Modèle secondaire de test :** `llama3.2:3b` (`2,0 Go`, `224,82 tokens/s`) pour les vérifications rapides d'intégration.
+
+Le protocole complet, les commandes exécutées et les mesures détaillées sont disponibles dans le rapport : [docs/benchmark-modeles.pdf](docs/benchmark-modeles.pdf).
 
 ## Étape 5 — Open WebUI dans la VM locale
 
@@ -75,3 +87,4 @@ nix build -f local/vm.nix
 Ouvrir http://127.0.0.1:8080. Le premier démarrage télécharge le modèle, puis Open WebUI.
 
 Prochaine étape : la même paire de services dans une image déployée sur Grid'5000, avec le GPU pour Ollama.
+
