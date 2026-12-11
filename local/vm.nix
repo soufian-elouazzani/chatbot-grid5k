@@ -1,4 +1,7 @@
-{ nixpkgs ? <nixpkgs> }:
+{ nixpkgs ? builtins.fetchTarball {
+    url = "https://github.com/NixOS/nixpkgs/archive/refs/tags/24.11.tar.gz";
+  }
+}:
 
 let
   pkgs = import nixpkgs {};
@@ -12,7 +15,10 @@ let
         system.stateVersion = "23.11";
         services.getty.autologinUser = "root";
 
-        virtualisation.memorySize = 1024;
+        # A small model needs more RAM and disk than the prototype.
+        # The weights are downloaded at first boot, not stored in the Nix closure.
+        virtualisation.memorySize = 4096;
+        virtualisation.diskSize = 8192;
         virtualisation.cores = 2;
         virtualisation.forwardPorts = [
           { from = "host"; host.port = 8080; guest.port = 8080; }
@@ -20,10 +26,22 @@ let
 
         networking.firewall.enable = false;
 
+        # CPU only. The Grid'5000 image will select the GPU later.
+        services.ollama = {
+          enable = true;
+          acceleration = false;
+          loadModels = [ "qwen2.5:0.5b" ];
+        };
+
         systemd.services.two-roles = {
-          description = "Prototype two roles (chat and inference)";
-          after = [ "network.target" ];
+          description = "Chat page in front of Ollama";
+          after = [ "network.target" "ollama-model-loader.service" ];
+          requires = [ "ollama-model-loader.service" ];
           wantedBy = [ "multi-user.target" ];
+          environment = {
+            OLLAMA = "1";
+            OLLAMA_MODEL = "qwen2.5:0.5b";
+          };
           serviceConfig = {
             ExecStart = "${pkgs.python3}/bin/python3 ${./two_roles.py}";
             Restart = "on-failure";

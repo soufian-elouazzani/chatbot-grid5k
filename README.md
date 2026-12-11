@@ -51,3 +51,16 @@ La seconde commande affiche `Hello, world`.
 - **Première composition (`local/roles.nix`) :** définition explicite des rôles `chat` (`127.0.0.1:8080`) et `inference` (`127.0.0.1:11434`) et lancement de `two_roles.py` via `pkgs.python3`.
 - **VM locale (`local/vm.nix`) :** construction d'une VM NixOS QEMU avec `autologin` `root`, redirection du port `8080` et service `systemd` `two-roles`.
 - **Validation du flux :** après ajustement de `chat-proxy` (`socat` IPv4 sur `10.0.2.15:8080` vers `127.0.0.1:8080` avec `RestartSec = 1`), l'interface est accessible sur `http://127.0.0.1:8080/` et les échanges (`chat browser said`, `chat asking inference`, `inference received`) sont bien visibles via `journalctl -u two-roles -f`.
+
+## Étape 4 — Ollama dans la VM locale
+
+Dans `local/vm.nix`, le rôle `inference` est le service Ollama, en CPU. Le modèle `qwen2.5:0.5b` est téléchargé au premier démarrage et reste hors de l'image Nix. `chat` est toujours la page : avec `OLLAMA=1`, elle appelle `http://127.0.0.1:11434/api/generate`. Sans cette variable, `local/two_roles.py` garde la phrase fixe de l'étape 1.
+
+```bash
+nix build -f local/vm.nix
+./result/bin/run-nixos-vm
+```
+
+Ouvrir http://127.0.0.1:8080. La première réponse attend la fin du téléchargement du modèle.
+
+Prochaine étape : remplacer la page par Open WebUI, toujours dans la VM locale.

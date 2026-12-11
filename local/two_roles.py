@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""Sketch of the two roles, on localhost laptop.
+"""Two roles on this machine.
 
 chat       127.0.0.1:8080    the only door  (Open WebUI later)
-inference  127.0.0.1:11434   the model      (Ollama later)
+inference  127.0.0.1:11434   the model
 
-The browser talks to chat. Chat talks to inference.
-Inference has no model yet: it repeats what you sent.
+Without OLLAMA=1, inference repeats the sentence. That is the first sketch.
+With OLLAMA=1, inference is a real Ollama server and this process is only chat.
 """
 
 import json
+import os
+import urllib.error
 import urllib.request
 from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -16,6 +18,8 @@ from urllib.parse import parse_qs
 
 INFERENCE = ("127.0.0.1", 11434)
 CHAT = ("127.0.0.1", 8080)
+USE_OLLAMA = os.environ.get("OLLAMA") == "1"
+OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:0.5b")
 
 
 class InferenceHandler(BaseHTTPRequestHandler):
@@ -46,13 +50,22 @@ class ChatHandler(BaseHTTPRequestHandler):
         prompt = form.get("prompt", [""])[0]
         print(f"[chat] browser said: {prompt!r}", flush=True)
         print("[chat] asking inference...", flush=True)
+        if USE_OLLAMA:
+            url = f"http://{INFERENCE[0]}:{INFERENCE[1]}/api/generate"
+            payload = {"model": OLLAMA_MODEL, "prompt": prompt, "stream": False}
+        else:
+            url = f"http://{INFERENCE[0]}:{INFERENCE[1]}/"
+            payload = {"prompt": prompt}
         request = urllib.request.Request(
-            f"http://{INFERENCE[0]}:{INFERENCE[1]}/",
-            data=json.dumps({"prompt": prompt}).encode(),
+            url,
+            data=json.dumps(payload).encode(),
             headers={"Content-Type": "application/json"},
         )
-        with urllib.request.urlopen(request) as response:
-            reply = json.load(response)["response"]
+        try:
+            with urllib.request.urlopen(request) as response:
+                reply = json.load(response)["response"]
+        except urllib.error.HTTPError as error:
+            reply = error.read().decode()
         print(f"[chat] inference answered: {reply!r}", flush=True)
         self._page(reply)
 
@@ -88,10 +101,16 @@ def serve(server):
 if __name__ == "__main__":
     import threading
 
-    inference = ThreadingHTTPServer(INFERENCE, InferenceHandler)
     chat = ThreadingHTTPServer(CHAT, ChatHandler)
-    threading.Thread(target=serve, args=(inference,), daemon=True).start()
-    print(f"[inference] http://{INFERENCE[0]}:{INFERENCE[1]}", flush=True)
+    if USE_OLLAMA:
+        print(
+            f"[inference] Ollama at http://{INFERENCE[0]}:{INFERENCE[1]} model {OLLAMA_MODEL}",
+            flush=True,
+        )
+    else:
+        inference = ThreadingHTTPServer(INFERENCE, InferenceHandler)
+        threading.Thread(target=serve, args=(inference,), daemon=True).start()
+        print(f"[inference] http://{INFERENCE[0]}:{INFERENCE[1]}", flush=True)
     print(f"[chat]      http://{CHAT[0]}:{CHAT[1]}", flush=True)
     print("Open http://127.0.0.1:8080  (Ctrl+C to stop)", flush=True)
     serve(chat)
