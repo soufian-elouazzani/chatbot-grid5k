@@ -5,6 +5,10 @@ cours/
 result
 result-*
 
+# Python bytecode from local checks.
+__pycache__/
+*.pyc
+
 # CI/CD stays local for now. The composition is not running yet,
 # and the Grid'5000 image comes after the local virtual-machine test.
 .gitlab-ci.yml

@@ -4,21 +4,21 @@
 }:
 
 let
-  pkgs = import nixpkgs {};
   nixosSystem = import "${nixpkgs}/nixos/lib/eval-config.nix";
 
   vmConfig = nixosSystem {
     system = builtins.currentSystem;
     modules = [
       "${nixpkgs}/nixos/modules/virtualisation/qemu-vm.nix"
-      ({ config, pkgs, ... }: {
+      ({ ... }: {
         system.stateVersion = "23.11";
         services.getty.autologinUser = "root";
 
-        # A small model needs more RAM and disk than the prototype.
-        # The weights are downloaded at first boot, not stored in the Nix closure.
-        virtualisation.memorySize = 4096;
-        virtualisation.diskSize = 8192;
+        # Ollama and Open WebUI need more RAM and disk than the prototype.
+        # Model weights and Open WebUI accounts are downloaded at first boot,
+        # not stored in the Nix closure.
+        virtualisation.memorySize = 6144;
+        virtualisation.diskSize = 12288;
         virtualisation.cores = 2;
         virtualisation.forwardPorts = [
           { from = "host"; host.port = 8080; guest.port = 8080; }
@@ -33,31 +33,21 @@ let
           loadModels = [ "qwen2.5:0.5b" ];
         };
 
-        systemd.services.two-roles = {
-          description = "Chat page in front of Ollama";
-          after = [ "network.target" "ollama-model-loader.service" ];
-          requires = [ "ollama-model-loader.service" ];
-          wantedBy = [ "multi-user.target" ];
+        # QEMU delivers host port 8080 to the guest network interface,
+        # so the page must listen beyond 127.0.0.1 inside this VM.
+        services.open-webui = {
+          enable = true;
+          host = "0.0.0.0";
+          port = 8080;
           environment = {
-            OLLAMA = "1";
-            OLLAMA_MODEL = "qwen2.5:0.5b";
-          };
-          serviceConfig = {
-            ExecStart = "${pkgs.python3}/bin/python3 ${./two_roles.py}";
-            Restart = "on-failure";
-            RestartSec = 1;
+            OLLAMA_API_BASE_URL = "http://127.0.0.1:11434";
+            OLLAMA_BASE_URL = "http://127.0.0.1:11434";
           };
         };
 
-        systemd.services.chat-proxy = {
-          description = "Forward VM IPv4 10.0.2.15:8080 to local chat 127.0.0.1:8080";
-          after = [ "two-roles.service" "network.target" ];
-          wantedBy = [ "multi-user.target" ];
-          serviceConfig = {
-            ExecStart = "${pkgs.socat}/bin/socat TCP4-LISTEN:8080,bind=10.0.2.15,fork,reuseaddr TCP4:127.0.0.1:8080";
-            Restart = "on-failure";
-            RestartSec = 1;
-          };
+        systemd.services.open-webui = {
+          after = [ "ollama.service" ];
+          wants = [ "ollama.service" ];
         };
       })
     ];

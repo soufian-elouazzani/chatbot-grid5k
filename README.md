@@ -63,4 +63,15 @@ nix build -f local/vm.nix
 
 Ouvrir http://127.0.0.1:8080. La première réponse attend la fin du téléchargement du modèle.
 
-Prochaine étape : remplacer la page par Open WebUI, toujours dans la VM locale.
+## Étape 5 — Open WebUI dans la VM locale
+
+La page n'est plus `local/two_roles.py`. Dans la VM, Open WebUI écoute sur le port `8080` et appelle Ollama à `http://127.0.0.1:11434`. Le premier compte créé dans la page est l'administrateur. `local/two_roles.py` reste le prototype de l'étape 1 : sans `OLLAMA=1`, il renvoie encore la phrase fixe.
+
+```bash
+nix build -f local/vm.nix
+./result/bin/run-nixos-vm
+```
+
+Ouvrir http://127.0.0.1:8080. Le premier démarrage télécharge le modèle, puis Open WebUI.
+
+Prochaine étape : la même paire de services dans une image déployée sur Grid'5000, avec le GPU pour Ollama.
