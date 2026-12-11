@@ -47,7 +47,6 @@ nix run nixpkgs#hello
 
 La seconde commande affiche `Hello, world`.
 
-<<<<<<< HEAD
 ### Avancées réalisées en local (composition et VM QEMU)
 - **Première composition (`local/roles.nix`) :** définition explicite des rôles `chat` (`127.0.0.1:8080`) et `inference` (`127.0.0.1:11434`) et lancement de `two_roles.py` via `pkgs.python3`.
 - **VM locale (`local/vm.nix`) :** construction d'une VM NixOS QEMU avec `autologin` `root`, redirection du port `8080` et service `systemd` `two-roles`.
