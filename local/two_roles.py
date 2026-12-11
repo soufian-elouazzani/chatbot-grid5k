@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sketch of the two roles, on this laptop.
+"""Sketch of the two roles, on localhost laptop.
 
 chat       127.0.0.1:8080    the only door  (Open WebUI later)
 inference  127.0.0.1:11434   the model      (Ollama later)

@@ -4,3 +4,8 @@ cours/
 # Nix build products, once we start using Nix.
 result
 result-*
+
+# CI/CD stays local for now. The composition is not running yet,
+# and the Grid'5000 image comes after the local virtual-machine test.
+.gitlab-ci.yml
+scripts/
