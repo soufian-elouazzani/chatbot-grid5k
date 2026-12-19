@@ -68,7 +68,7 @@ class ChatHandler(BaseHTTPRequestHandler):
             reply = error.read().decode()
         print(f"[chat] inference answered: {reply!r}", flush=True)
         self._page(reply)
-
+replacing the fake inference with Ollama in the local VM
     def _page(self, reply):
         body = f"""<!doctype html>
 <html>
