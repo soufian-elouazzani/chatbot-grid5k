@@ -27,3 +27,24 @@ Le poste local atteint la page par SSH. Le même fichier Nix sert d'abord à une
 ## Modèle retenu
 
 Les mesures sur `larochette-6` sont dans [docs/benchmark-modeles.pdf](docs/benchmark-modeles.pdf). Le modèle principal est `qwen3:8b`. `llama3.2:3b` sert aux vérifications rapides. Les poids sont stockés hors de l'image.
+
+## Image Grid'5000
+
+`composition.nix` décrit les deux nœuds. NixOS-Compose construit, pour chaque rôle, une image que Kadeploy installe. Ce n'est pas un ISO : Kadeploy écrit le système déjà installé sur le disque du nœud.
+
+L'image d'inférence active le GPU AMD (`rocm`), comme sur `larochette`. Un nœud NVIDIA demande `cuda` à la place. Open WebUI écoute sur `127.0.0.1:8080` et appelle `http://inference:11434`.
+
+La construction et le déploiement se font sur le frontend du site :
+
+```bash
+nix develop
+WALLTIME=2:00:00 DURATION=2h ./scripts/deploy.sh
+```
+
+Le script réserve un nœud GPU et un nœud CPU, installe les images, puis affiche le tunnel. Depuis le poste local, avec le nom du nœud `chat` :
+
+```bash
+ssh -L 8080:127.0.0.1:8080 root@CHAT_HOST
+```
+
+Ouvrir http://127.0.0.1:8080. Pour rendre les nœuds : `oardel` suivi du numéro de réservation affiché par le script.
